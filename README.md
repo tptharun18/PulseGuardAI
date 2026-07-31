@@ -1,16 +1,45 @@
-# React + Vite
+# PulseGuard AI - Clinical Model Safety & Equity Guardrails
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+PulseGuard AI is an enterprise-grade auditing dashboard targeting algorithmic drift and demographic bias in automated healthcare clinical models (e.g., patient readmission risk). 
 
-Currently, two official plugins are available:
+It continuously audits model logs for performance decay and fairness violations using mathematical frameworks like Population Stability Index (PSI), Disparate Impact Ratio, and Equal Opportunity Difference.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
+- **Timeline Audit & Drift Simulator**: Explore model performance month-over-month alongside changing patient demographics.
+- **Fairness & Bias Auditing**: Track Disparate Impact Ratio (80% Rule) and Equal Opportunity (Recall) disparities across cohorts (Ethnicity, Age, Gender).
+- **Confusion Matrix**: Inspect classification reports, Sensitivity/Recall, Specificity, and F1 metrics for selected periods.
+- **Triage Threshold Mitigation**: Adjust model decision cutoffs dynamically to observe and mitigate adverse group disparities.
+- **Configurable Governance Rules**: Customize compliance alert thresholds for drift (PSI) and fairness indices.
 
-## React Compiler
+## Tech Stack
+- **Frontend**: React (Vite)
+- **Charts**: Recharts
+- **Icons**: Lucide React
+- **Styling**: Modern, Clean CSS
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting Started
 
-## Expanding the Oxlint configuration
+### Prerequisites
+Make sure you have Node.js installed.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+### Installation
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/tptharun18/PulseGuardAI.git
+   cd PulseGuardAI
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Run the local development server:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:3000` to view it in your browser.
+
+### Building for Production
+To create a production build:
+```bash
+npm run build
+```
