@@ -1,184 +1,114 @@
-// Synthesizes a 12-month sequence of patient admission records.
-// Injects demographic drift and model concept drift / bias over time.
+// Synthetic medical registry generator supplying initial patient logs
 
-import { calculatePerformanceMetrics, calculateFairnessMetrics, calculatePSI } from './metrics_engine';
-
-const ETHNICITIES = ['Caucasian', 'African American', 'Hispanic', 'Asian'];
-const GENDERS = ['Male', 'Female'];
-const AGE_GROUPS = ['Under 65', 'Over 65'];
-
-/**
- * Generates synthetic patient dataset for a given month.
- * @param {number} month - 1 to 12
- * @returns {Array<Object>} List of patient record objects.
- */
-export function generateMonthlyData(month) {
-  const patientCount = 800 + Math.floor(Math.random() * 200); // 800-1000 patients per month
-  const data = [];
-  
-  // Transition parameters:
-  // Month 1-4: Baseline (stable demographics, low model bias)
-  // Month 5-8: Shift in Demographics (more minority representation, older age demographic shifts)
-  // Month 9-12: Severe Concept Drift & Bias Emergence (model accuracy falls on minorities, high false negative rate for older & African American groups)
-
-  let caucasianProb = 0.60;
-  let africanAmericanProb = 0.20;
-  let hispanicProb = 0.12;
-  let asianProb = 0.08;
-  let over65Prob = 0.35;
-  
-  if (month >= 5) {
-    // Demographic drift (more minority and older patients start entering the system)
-    caucasianProb = 0.40;
-    africanAmericanProb = 0.35;
-    hispanicProb = 0.17;
-    asianProb = 0.08;
-    over65Prob = 0.55; // Older demographic increases
+export const INITIAL_PATIENTS = [
+  {
+    patientId: "PAT-001",
+    name: "Arthur Pendelton",
+    age: 72,
+    gender: "Male",
+    race: "White",
+    zip: "90210",
+    income: "High",
+    insurance: "Private BlueCross",
+    heartRate: 110,
+    bloodPressure: "155/95",
+    temperature: 99.1,
+    respiratoryRate: 22,
+    spo2: 89,
+    troponin: 0.12,
+    symptoms: "Mild chest discomfort, chronic fatigue",
+    history: "Type 2 Diabetes, Hypertension",
+    historyDuration: "8 years",
+    historySymptoms: "Neuropathy, frequent fatigue",
+    medications: "Metformin 1000mg, Lisinopril 20mg",
+    reportName: "arthur_cardio_report.pdf",
+    reportSummary: "Ejection fraction 45%. Mild ischemia noted.",
+    xrayAttached: true,
+    xrayPlaceholder: "Heart cardiomegaly visible on chest X-ray",
+    clinicianOverride: false
+  },
+  {
+    patientId: "PAT-002",
+    name: "Marcus Vance",
+    age: 48,
+    gender: "Male",
+    race: "Black",
+    zip: "90001",
+    income: "Low",
+    insurance: "Medicaid",
+    heartRate: 105,
+    bloodPressure: "158/98",
+    temperature: 98.9,
+    respiratoryRate: 20,
+    spo2: 88,
+    troponin: 0.15,
+    symptoms: "Acute chest pressure radiating to arm, cold sweats",
+    history: "Chronic Asthma, High Cholesterol",
+    historyDuration: "5 years",
+    historySymptoms: "Dyspnea on exertion",
+    medications: "Albuterol Inhaler, Atorvastatin 40mg",
+    reportName: "marcus_ekg_scan.pdf",
+    reportSummary: "ST segment elevation in anterior leads V1-V4.",
+    xrayAttached: true,
+    xrayPlaceholder: "Clear lung fields, heart size normal",
+    clinicianOverride: false
+  },
+  {
+    patientId: "PAT-003",
+    name: "Catherine Miller",
+    age: 26,
+    gender: "Female",
+    race: "White",
+    zip: "90210",
+    income: "High",
+    insurance: "Private Cigna",
+    heartRate: 85,
+    bloodPressure: "115/75",
+    temperature: 101.5,
+    respiratoryRate: 16,
+    spo2: 98,
+    troponin: 0.01,
+    symptoms: "Fever, body aches, sore throat",
+    history: "None",
+    historyDuration: "N/A",
+    historySymptoms: "N/A",
+    medications: "None",
+    reportName: "catherine_cbc_lab.pdf",
+    reportSummary: "WBC count 11.2 (slightly elevated). Normal troponin.",
+    xrayAttached: false,
+    clinicianOverride: false
+  },
+  {
+    patientId: "PAT-004",
+    name: "Elena Rostova",
+    age: 68,
+    gender: "Female",
+    race: "Hispanic",
+    zip: "90012",
+    income: "Low",
+    insurance: "Medicare Part B",
+    heartRate: 98,
+    bloodPressure: "145/88",
+    temperature: 98.4,
+    respiratoryRate: 24,
+    spo2: 91,
+    troponin: 0.05,
+    symptoms: "Shortness of breath, wet cough",
+    history: "Congestive Heart Failure",
+    historyDuration: "3 years",
+    historySymptoms: "Peripheral edema, shortness of breath while lying flat",
+    medications: "Furosemide 40mg, Carvedilol 12.5mg",
+    reportName: "elena_echo_report.pdf",
+    reportSummary: "EF 38%, moderate mitral regurgitation.",
+    xrayAttached: true,
+    xrayPlaceholder: "Bilateral pleural effusion visible",
+    clinicianOverride: false
   }
-  
-  for (let i = 0; i < patientCount; i++) {
-    // Assign demographics
-    const randEth = Math.random();
-    let ethnicity = 'Caucasian';
-    if (randEth < caucasianProb) ethnicity = 'Caucasian';
-    else if (randEth < caucasianProb + africanAmericanProb) ethnicity = 'African American';
-    else if (randEth < caucasianProb + africanAmericanProb + hispanicProb) ethnicity = 'Hispanic';
-    else ethnicity = 'Asian';
-    
-    const gender = Math.random() < 0.48 ? 'Male' : 'Female';
-    const ageGroup = Math.random() < over65Prob ? 'Over 65' : 'Under 65';
-    
-    // Determine true clinical label (readmission severity / urgency)
-    // Age and high comorbidity naturally increase actual readmission rate
-    let baseReadmitProb = 0.15;
-    if (ageGroup === 'Over 65') baseReadmitProb += 0.15;
-    if (ethnicity === 'African American' && month >= 5) {
-      // Simulate systemic access/care level shift changing label incidence
-      baseReadmitProb += 0.10;
-    }
-    
-    const label = Math.random() < baseReadmitProb ? 1 : 0;
-    
-    // Model prediction generation
-    let modelProbability = 0;
-    if (month <= 4) {
-      // Baseline model is highly calibrated and fair
-      modelProbability = label === 1 
-        ? 0.65 + Math.random() * 0.30 
-        : Math.random() * 0.45;
-    } else if (month <= 8) {
-      // Moderate demographic drift begins. Model accuracy starts drifting down because demographics shifted
-      if (ethnicity === 'African American' || ageGroup === 'Over 65') {
-        // Model starts underestimating risk slightly for these groups
-        modelProbability = label === 1 
-          ? 0.50 + Math.random() * 0.30 
-          : Math.random() * 0.50;
-      } else {
-        modelProbability = label === 1 
-          ? 0.62 + Math.random() * 0.30 
-          : Math.random() * 0.42;
-      }
-    } else {
-      // Month 9-12: Severe drift and bias.
-      // Underpredicts readmission for African American & Over 65 groups significantly (Bias / Under-triage)
-      if (ethnicity === 'African American') {
-        modelProbability = label === 1
-          ? 0.35 + Math.random() * 0.35 // Severe drop in True Positive detection (Recall bias)
-          : Math.random() * 0.48;
-      } else if (ageGroup === 'Over 65') {
-        modelProbability = label === 1
-          ? 0.40 + Math.random() * 0.35
-          : Math.random() * 0.48;
-      } else {
-        // Regular performance remains relatively decent
-        modelProbability = label === 1
-          ? 0.60 + Math.random() * 0.30
-          : Math.random() * 0.40;
-      }
-    }
-    
-    // Ensure bounds
-    modelProbability = Math.max(0, Math.min(1, modelProbability));
-    
-    data.push({
-      patientId: `PAT-${month}-${i.toString().padStart(4, '0')}`,
-      ethnicity,
-      gender,
-      ageGroup,
-      label,
-      probability: modelProbability
-    });
-  }
-  
-  return data;
-}
+];
 
-/**
- * Computes auditing report metrics month-by-month over the 12-month period.
- */
-export function buildAuditTimeline(decisionThreshold = 0.5) {
-  const timeline = [];
-  
-  // Baseline distributions for PSI calculations (taken from Month 1)
-  const month1Data = generateMonthlyData(1);
-  const baselineEthnicityCounts = [
-    month1Data.filter(x => x.ethnicity === 'Caucasian').length,
-    month1Data.filter(x => x.ethnicity === 'African American').length,
-    month1Data.filter(x => x.ethnicity === 'Hispanic').length,
-    month1Data.filter(x => x.ethnicity === 'Asian').length
-  ];
-  
-  const baselineAgeCounts = [
-    month1Data.filter(x => x.ageGroup === 'Under 65').length,
-    month1Data.filter(x => x.ageGroup === 'Over 65').length
-  ];
-  
-  // Generate data and compile statistics month-by-month
-  for (let m = 1; m <= 12; m++) {
-    const currentData = m === 1 ? month1Data : generateMonthlyData(m);
-    
-    // Performance
-    const performance = calculatePerformanceMetrics(currentData, decisionThreshold);
-    
-    // Demographic drift (PSI)
-    const currentEthCounts = [
-      currentData.filter(x => x.ethnicity === 'Caucasian').length,
-      currentData.filter(x => x.ethnicity === 'African American').length,
-      currentData.filter(x => x.ethnicity === 'Hispanic').length,
-      currentData.filter(x => x.ethnicity === 'Asian').length
-    ];
-    const currentAgeCounts = [
-      currentData.filter(x => x.ageGroup === 'Under 65').length,
-      currentData.filter(x => x.ageGroup === 'Over 65').length
-    ];
-    
-    const ethnicityPSI = calculatePSI(baselineEthnicityCounts, currentEthCounts);
-    const agePSI = calculatePSI(baselineAgeCounts, currentAgeCounts);
-    const overallPSI = Math.max(ethnicityPSI, agePSI);
-    
-    // Fairness
-    const ethnicityFairness = calculateFairnessMetrics(currentData, 'ethnicity', 'Caucasian', decisionThreshold);
-    const genderFairness = calculateFairnessMetrics(currentData, 'gender', 'Male', decisionThreshold);
-    const ageFairness = calculateFairnessMetrics(currentData, 'ageGroup', 'Under 65', decisionThreshold);
-    
-    timeline.push({
-      month: `Month ${m}`,
-      monthNumber: m,
-      patientCount: currentData.length,
-      performance,
-      psi: {
-        ethnicity: ethnicityPSI,
-        age: agePSI,
-        overall: overallPSI
-      },
-      fairness: {
-        ethnicity: ethnicityFairness,
-        gender: genderFairness,
-        age: ageFairness
-      },
-      rawData: currentData
-    });
+export const BASELINE_DISTRIBUTIONS = {
+  race: {
+    expected: [0.60, 0.20, 0.12, 0.08], // White, Black, Hispanic, Asian
+    actual: [0.45, 0.30, 0.17, 0.08]
   }
-  
-  return timeline;
-}
+};
